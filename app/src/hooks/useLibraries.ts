@@ -1,6 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 
-const API_URL = import.meta.env.VITE_API_URL;
+export interface LibraryStats {
+  total_papers: number;
+  total_extracts: number;
+  total_links: number;
+}
 
 export interface Library {
   id: string;
@@ -8,10 +12,12 @@ export interface Library {
   title: string;
   created_at: string;
   updated_at: string;
+  stats?: LibraryStats;
 }
 
+// Static showcase: libraries are served as prebuilt JSON from /public/libraries.
 async function fetchLibraries(): Promise<Library[]> {
-  const response = await fetch(`${API_URL}/library`);
+  const response = await fetch(`/libraries/index.json`);
   if (!response.ok) {
     throw new Error(`Failed to fetch libraries: ${response.statusText}`);
   }

@@ -9,6 +9,7 @@ import {
   ResizableHandle,
 } from "@/components/ui/resizable";
 import { GraphPanel } from "./GraphPanel";
+import { ClaimListView } from "./ClaimListView";
 import { ElementPanel } from "./ElementPanel";
 import { SourcePanel } from "./SourcePanel";
 import Metadata from "./Metadata";
@@ -37,6 +38,9 @@ export default function Library() {
   const [hoveredNode, setHoveredNode] = useState<Node | null>(null);
   const [selectedLink, setSelectedLink] = useState<GraphLink | null>(null);
   const [hoveredLink, setHoveredLink] = useState<GraphLink | null>(null);
+
+  // Graph vs list view
+  const [view, setView] = useState<"graph" | "list">("graph");
 
   // Filter state shared between GraphPanel and ElementPanel
   const [showObservations, setShowObservations] = useState(false);
@@ -91,32 +95,43 @@ export default function Library() {
     clearSource();
   }, [clearSource]);
 
-  const processing = library?.processing;
   const sourcePanelOpen = currentPaperId !== null;
 
   return (
     <div className="w-full h-screen">
-      <Metadata libraryId={libraryId} processing={processing} />
+      <Metadata view={view} onViewChange={setView} />
 
       {/* Main Layout */}
       <ResizablePanelGroup direction="horizontal">
-        {/* Graph Panel */}
+        {/* Graph / List Panel */}
         <ResizablePanel defaultSize={sourcePanelOpen ? 45 : 65} minSize={30}>
-          <GraphPanel
-            graphData={graphData}
-            selectedNode={selectedNode}
-            selectedLink={selectedLink}
-            hoveredLink={hoveredLink}
-            showEvidenceForClaimId={showEvidenceForClaimId}
-            showObservations={showObservations}
-            onNodeSelect={setSelectedNode}
-            onNodeHover={setHoveredNode}
-            onLinkSelect={setSelectedLink}
-            onLinkHover={setHoveredLink}
-            onClearSelection={handleClearSelection}
-            onToggleEvidence={setShowEvidenceForClaimId}
-            onToggleObservations={setShowObservations}
-          />
+          <div className="relative h-full">
+            {view === "graph" ? (
+              <GraphPanel
+                graphData={graphData}
+                selectedNode={selectedNode}
+                selectedLink={selectedLink}
+                hoveredLink={hoveredLink}
+                showEvidenceForClaimId={showEvidenceForClaimId}
+                showObservations={showObservations}
+                onNodeSelect={setSelectedNode}
+                onNodeHover={setHoveredNode}
+                onLinkSelect={setSelectedLink}
+                onLinkHover={setHoveredLink}
+                onClearSelection={handleClearSelection}
+                onToggleEvidence={setShowEvidenceForClaimId}
+                onToggleObservations={setShowObservations}
+              />
+            ) : (
+              <ClaimListView
+                graphData={graphData}
+                papersMap={papersMap}
+                selectedNode={selectedNode}
+                showObservations={showObservations}
+                onNodeSelect={setSelectedNode}
+              />
+            )}
+          </div>
         </ResizablePanel>
 
         <ResizableHandle withHandle />

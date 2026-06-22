@@ -1,0 +1,128 @@
+[
+  {
+    "id": "02e301fd-b6ac-4f7e-b900-027fc9a775bc",
+    "title": "Alzheimers Research",
+    "stats": {
+      "total_papers": 105,
+      "total_extracts": 749,
+      "total_links": 6890
+    }
+  },
+  {
+    "id": "8a631d56-9113-496b-a36e-f43022e720af",
+    "title": "On Attention",
+    "stats": {
+      "total_papers": 41,
+      "total_extracts": 377,
+      "total_links": 2725
+    }
+  },
+  {
+    "id": "a0fde37f-7041-4b27-9e28-2e7ee937e745",
+    "title": "AI Scientists",
+    "stats": {
+      "total_papers": 9,
+      "total_extracts": 134,
+      "total_links": 443
+    }
+  },
+  {
+    "id": "4f108647-442a-4daa-954e-f13ddc237aa7",
+    "title": "TikTok",
+    "stats": {
+      "total_papers": 8,
+      "total_extracts": 129,
+      "total_links": 347
+    }
+  },
+  {
+    "id": "55390696-0577-434c-956f-b19727ad59c4",
+    "title": "Samples from Marco's biological computing reading list",
+    "stats": {
+      "total_papers": 17,
+      "total_extracts": 87,
+      "total_links": 328
+    }
+  },
+  {
+    "id": "8f4a824a-2a0d-4c41-9c12-ac8ae4714abd",
+    "title": "MW antiviral",
+    "stats": {
+      "total_papers": 13,
+      "total_extracts": 59,
+      "total_links": 292
+    }
+  },
+  {
+    "id": "c7655849-bddb-4aaf-969c-e15a457d3d40",
+    "title": "Entrepreneurial Skills and Strategies",
+    "stats": {
+      "total_papers": 5,
+      "total_extracts": 63,
+      "total_links": 272
+    }
+  },
+  {
+    "id": "ec481e0e-6ec1-4ce1-a058-7930c8f65da9",
+    "title": "CTI Labor",
+    "stats": {
+      "total_papers": 6,
+      "total_extracts": 88,
+      "total_links": 257
+    }
+  },
+  {
+    "id": "e04e1584-6972-43fb-9085-9d804c589ca1",
+    "title": "Conduct and Market Power",
+    "stats": {
+      "total_papers": 3,
+      "total_extracts": 34,
+      "total_links": 225
+    }
+  },
+  {
+    "id": "f6b4ad6e-a111-47f2-aa39-3d3f93d7751c",
+    "title": "Pose Estimation",
+    "stats": {
+      "total_papers": 4,
+      "total_extracts": 55,
+      "total_links": 218
+    }
+  },
+  {
+    "id": "ffe221c2-df53-4bef-8bbf-b6ca66987a73",
+    "title": "Components of Therapy",
+    "stats": {
+      "total_papers": 5,
+      "total_extracts": 71,
+      "total_links": 212
+    }
+  },
+  {
+    "id": "085f4ce1-44ff-47b9-8975-9da4addd4684",
+    "title": "Earthquake Early Detection",
+    "stats": {
+      "total_papers": 3,
+      "total_extracts": 61,
+      "total_links": 110
+    }
+  },
+  {
+    "id": "936dde9c-3a87-4557-a70b-b9dfa7f20329",
+    "title": "Plant products and meat demand",
+    "stats": {
+      "total_papers": 2,
+      "total_extracts": 39,
+      "total_links": 103
+    }
+  },
+  {
+    "id": "225698f4-712f-4584-b83c-b032210f82a1",
+    "title": "Production function estimation",
+    "stats": {
+      "total_papers": 1,
+      "total_extracts": 17,
+      "total_links": 71
+    }
+  }
+]

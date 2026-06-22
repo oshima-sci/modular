@@ -1,7 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 // Link types from API
 type LinkType = "duplicate" | "variant" | "contradiction" | "premise" | "supports" | "contradicts" | "contextualizes";
 type LinkCategory = "claim_to_claim" | "claim_to_observation";
@@ -96,8 +94,9 @@ export interface LibraryFullResponse {
   processing: ProcessingStatus;
 }
 
+// Static showcase: libraries are served as prebuilt JSON from /public/libraries.
 async function fetchLibrary(libraryId: string): Promise<LibraryFullResponse> {
-  const response = await fetch(`${API_URL}/library/${libraryId}`);
+  const response = await fetch(`/libraries/${libraryId}.json`);
   if (!response.ok) {
     throw new Error(`Failed to fetch library: ${response.statusText}`);
   }
@@ -109,18 +108,6 @@ export function useLibrary(libraryId: string | undefined) {
     queryKey: ["library", libraryId],
     queryFn: () => fetchLibrary(libraryId!),
     enabled: !!libraryId,
-    refetchInterval: (query) => {
-      // Poll every 5 seconds while processing is ongoing
-      const data = query.state.data;
-      if (!data) {
-        return 5000;
-      }
-      const { processing } = data;
-      if (processing.library_linking || processing.papers_processing > 0) {
-        return 5000;
-      }
-      // Stop polling once library linking is done and no papers are processing
-      return false;
-    },
+    staleTime: Infinity,
   });
 }
