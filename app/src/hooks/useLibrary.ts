@@ -80,10 +80,18 @@ export interface LibraryMetadata {
   stats: LibraryStats;
 }
 
+export interface Theme {
+  id: string;
+  name: string;
+  description: string;
+  claim_ids: string[];
+}
+
 export interface LibraryData {
   papers: LibraryPaper[];
   extracts: ExtractsByType;
   links: ExtractLink[];
+  themes?: Theme[];
 }
 
 export interface LibraryFullResponse {

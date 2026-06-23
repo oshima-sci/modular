@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/resizable";
 import { GraphPanel } from "./GraphPanel";
 import { ClaimListView } from "./ClaimListView";
+import { ThemedListView } from "./ThemedListView";
 import { ElementPanel } from "./ElementPanel";
 import { SourcePanel } from "./SourcePanel";
 import Metadata from "./Metadata";
@@ -121,6 +122,13 @@ export default function Library() {
                 onClearSelection={handleClearSelection}
                 onToggleEvidence={setShowEvidenceForClaimId}
                 onToggleObservations={setShowObservations}
+              />
+            ) : library?.data?.themes?.length ? (
+              <ThemedListView
+                graphData={graphData}
+                themes={library.data.themes}
+                selectedNode={selectedNode}
+                onNodeSelect={setSelectedNode}
               />
             ) : (
               <ClaimListView
