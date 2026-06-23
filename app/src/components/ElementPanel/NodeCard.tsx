@@ -45,10 +45,10 @@ export const NodeCard: React.FC<NodeCardProps> = ({
     <Component
       onClick={onClick}
       className={cn(
-        "w-full text-left rounded-lg leading-relaxed border",
-        isSmall ? "p-2 text-xs" : "p-3 text-sm",
+        "w-full text-left rounded-xl leading-relaxed border shadow-[0_1px_2px_rgba(33,31,38,0.04)]",
+        isSmall ? "p-2 text-xs" : "p-3.5 text-sm",
         nodeCardStyles[variant],
-        onClick && "hover:opacity-80 transition-colors cursor-pointer",
+        onClick && "cursor-pointer transition-shadow hover:shadow-md",
         className
       )}
     >

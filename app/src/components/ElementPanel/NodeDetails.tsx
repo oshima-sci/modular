@@ -75,6 +75,49 @@ export const NodeDetails: React.FC<NodeDetailsProps> = ({
         </div>
       </div>
 
+      {/* Methods behind the evidence (claims only) */}
+      {node.type === "claim" &&
+        evidenceData &&
+        (() => {
+          const refs = new Set<string>();
+          evidenceData.grouped.forEach((byMethod) =>
+            byMethod.forEach((_, ref) => {
+              if (ref && ref !== "no_method") refs.add(ref);
+            })
+          );
+          const methods = Array.from(refs)
+            .map((ref) => methodsMap.get(ref))
+            .filter((m): m is Method => Boolean(m));
+          if (methods.length === 0) return null;
+          return (
+            <div>
+              <h5 className="mb-2">{methods.length === 1 ? "Originating method" : "Originating methods"}</h5>
+              <div className="flex flex-col gap-2">
+                {methods.map((m) => {
+                  const paper = papersMap.get(m.paper_id);
+                  return (
+                    <div key={m.id} className="rounded-xl border border-border bg-card p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-xs leading-relaxed text-foreground">
+                          {m.content.method_summary || "Method"}
+                        </p>
+                        {m.content.novel_method && (
+                          <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                            Novel
+                          </span>
+                        )}
+                      </div>
+                      {paper?.title && (
+                        <p className="mt-1.5 text-[11px] text-muted-foreground">{paper.title}</p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()}
+
       {/* Variant Claims */}
       {variantItems.length > 0 && (
         <Accordion type="single" collapsible className="w-full">

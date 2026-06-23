@@ -58,7 +58,32 @@ interface NodeRenderOptions {
   evidenceCount: number;
 }
 
-// Draw evidence badge on claim nodes
+// hex -> rgba with alpha
+function withAlpha(hex: string, alpha: number): string {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+// hex mixed toward another hex (t: 0 = from, 1 = to)
+function mix(from: string, to: string, t: number): string {
+  const parse = (h: string) => {
+    const x = h.replace("#", "");
+    return [parseInt(x.slice(0, 2), 16), parseInt(x.slice(2, 4), 16), parseInt(x.slice(4, 6), 16)];
+  };
+  const a = parse(from);
+  const b = parse(to);
+  const m = a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  return `rgb(${m[0]}, ${m[1]}, ${m[2]})`;
+}
+
+// Node radii — the glow does the visual work
+const NODE_R = 5.5;
+const NODE_R_SELECTED = 8;
+
+// Draw evidence count pill on claim nodes
 function drawEvidenceBadge(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -66,51 +91,88 @@ function drawEvidenceBadge(
   nodeSize: number,
   count: number
 ) {
-  const label = `${count} EV`;
-  const fontSize = 4;
-  ctx.font = `bold ${fontSize}px Sans-Serif`;
+  const label = String(count);
+  const fontSize = 4.2;
+  ctx.font = `600 ${fontSize}px Inter, sans-serif`;
   const textWidth = ctx.measureText(label).width;
-
-  const paddingX = 3;
-  const paddingY = 2;
-  const badgeWidth = textWidth + paddingX * 2;
-  const badgeHeight = fontSize + paddingY * 2;
-  const offsetX = nodeSize * 0.5;
-  const offsetY = nodeSize * 0.5;
-  const badgeX = x + offsetX;
-  const badgeY = y + offsetY - badgeHeight / 2;
+  const padX = 2.4;
+  const padY = 1.5;
+  const w = textWidth + padX * 2;
+  const h = fontSize + padY * 2;
+  const bx = x + nodeSize * 0.55;
+  const by = y - nodeSize * 0.55 - h / 2;
 
   ctx.beginPath();
-  ctx.roundRect(badgeX, badgeY, badgeWidth, badgeHeight, badgeHeight / 2);
+  ctx.roundRect(bx, by, w, h, h / 2);
   ctx.fillStyle = GRAPH_COLORS.badge;
   ctx.fill();
 
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "#fff";
-  ctx.fillText(label, badgeX + paddingX, y + offsetY);
+  ctx.fillStyle = "#211f26";
+  ctx.fillText(label, bx + padX, by + h / 2 + 0.2);
 }
 
-// Draw a node on the canvas
+// Draw a node — luminous orb with additive glow on the dark atlas
 function drawNode(
   node: Node,
   ctx: CanvasRenderingContext2D,
   options: NodeRenderOptions
 ) {
-  const nodeSize = options.isSelected ? 9 : 6;
+  const base = getNodeColor(node);
+  const related = options.isRelated;
+  const size = options.isSelected ? NODE_R_SELECTED : NODE_R;
+  const x = node.x!;
+  const y = node.y!;
+  // Coordinates are undefined for the first frames until the sim places nodes
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
-  ctx.globalAlpha = options.isRelated ? 1 : 0.5;
-  ctx.fillStyle = options.isRelated ? getNodeColor(node) : GRAPH_COLORS.muted;
+  if (related) {
+    // soft glow halo (luminous on the dark ground, no additive blending)
+    const radius = size * (options.isSelected ? 3 : 2.3);
+    const glow = ctx.createRadialGradient(x, y, size * 0.5, x, y, radius);
+    glow.addColorStop(0, withAlpha(base, options.isSelected ? 0.55 : 0.34));
+    glow.addColorStop(1, withAlpha(base, 0));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fill();
 
-  ctx.beginPath();
-  ctx.arc(node.x!, node.y!, nodeSize, 0, 2 * Math.PI);
-  ctx.fill();
+    // body with a gentle sheen
+    const body = ctx.createRadialGradient(
+      x - size * 0.3,
+      y - size * 0.35,
+      size * 0.1,
+      x,
+      y,
+      size
+    );
+    body.addColorStop(0, mix(base, "#ffffff", 0.32));
+    body.addColorStop(1, base);
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, 2 * Math.PI);
+    ctx.fill();
 
-  if (node.type === "claim" && options.evidenceCount > 0) {
-    drawEvidenceBadge(ctx, node.x!, node.y!, nodeSize, options.evidenceCount);
+    // thin separation ring
+    ctx.lineWidth = options.isSelected ? 1.5 : 0.8;
+    ctx.strokeStyle = options.isSelected
+      ? GRAPH_COLORS.foreground
+      : "rgba(255,255,255,0.85)";
+    ctx.stroke();
+  } else {
+    // unrelated: dim dot
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = GRAPH_COLORS.muted;
+    ctx.beginPath();
+    ctx.arc(x, y, size * 0.8, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
-  ctx.globalAlpha = 1;
+  if (node.type === "claim" && options.evidenceCount > 0 && related) {
+    drawEvidenceBadge(ctx, x, y, size, options.evidenceCount);
+  }
 }
 
 // Draw node hit area for pointer events
@@ -120,7 +182,7 @@ function drawNodePointerArea(
   color: string,
   isSelected: boolean
 ) {
-  const nodeSize = isSelected ? 9 : 6;
+  const nodeSize = isSelected ? NODE_R_SELECTED : NODE_R;
   ctx.beginPath();
   ctx.arc(node.x!, node.y!, nodeSize, 0, 2 * Math.PI);
   ctx.fillStyle = color;
@@ -265,8 +327,10 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
     const activeLink = selectedLink || hoveredLink;
 
     const getBaseColor = () => {
-      if (isContradictionLink(link)) return GRAPH_COLORS.contradiction;
+      if (isContradictionLink(link) || link.linkType === "contradicts")
+        return GRAPH_COLORS.contradiction;
       if (link.linkType === "supports") return GRAPH_COLORS.supports;
+      if (link.linkType === "contextualizes") return GRAPH_COLORS.contextualizes;
       return GRAPH_COLORS.default;
     };
 
@@ -346,14 +410,20 @@ export const KnowledgeGraph: React.FC<KnowledgeGraphProps> = ({
         onBackgroundClick={onClearSelection}
         nodeColor={(node: Node) => getNodeColor(node)}
         nodeVal={(node: Node) => getNodeVal(node, selectedNode?.id ?? null)}
-        backgroundColor={GRAPH_COLORS.canvas}
+        backgroundColor="rgba(0,0,0,0)"
         nodeRelSize={6}
         linkDirectionalArrowLength={(link: Link) =>
           link.linkType === "premise" || link.linkType === "contradiction"
-            ? 5
+            ? 4
             : 0
         }
         linkDirectionalArrowRelPos={1}
+        linkDirectionalParticles={(link: Link) =>
+          isActiveLink(link, selectedLink || hoveredLink) ? 4 : 0
+        }
+        linkDirectionalParticleWidth={2.2}
+        linkDirectionalParticleSpeed={0.012}
+        linkDirectionalParticleColor={() => GRAPH_COLORS.active}
         nodeCanvasObject={nodeCanvasObject}
         nodePointerAreaPaint={nodePointerAreaPaint}
         linkVisibility={linkVisibility}

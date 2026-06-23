@@ -1,5 +1,6 @@
 import * as React from "react";
 import { useMemo } from "react";
+import { Waypoints } from "lucide-react";
 import { getLinkEndpoints } from "@/lib/graph-utils";
 import type {
   Node,
@@ -210,14 +211,14 @@ const ElementPanel: React.FC<ElementPanelProps> = ({
   }, [graphData, panelNode]);
 
   return (
-    <div className="h-full bg-white border-l border-gray-200 flex flex-col">
+    <div className="h-full bg-[#fdfcfd] border-l border-border flex flex-col">
       <div className="p-4 flex-1 flex flex-col overflow-hidden">
         {(selectedNode || selectedLink) && (
           <button
             onClick={onClearSelection}
-            className="text-[10px] font-medium px-2 py-0.5 rounded text-blue-600 bg-blue-100 hover:bg-blue-200 self-start"
+            className="self-start rounded-full bg-foreground px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-background transition-opacity hover:opacity-80"
           >
-            PINNED ✕
+            Pinned ✕
           </button>
         )}
 
@@ -248,9 +249,17 @@ const ElementPanel: React.FC<ElementPanelProps> = ({
             />
           </div>
         ) : (
-          <div className="flex-1 mt-4 flex items-center justify-center text-gray-600 text-center">
-            Hover over a node or edge to see details. Click on it to pin them
-            here.
+          <div className="flex-1 mt-4 flex flex-col items-center justify-center text-center px-6">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+              <Waypoints className="h-5 w-5" />
+            </div>
+            <p className="mt-4 font-display text-base font-semibold text-foreground">
+              Nothing selected
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Hover a claim or connection to preview it. Click to pin its
+              evidence here.
+            </p>
           </div>
         )}
       </div>

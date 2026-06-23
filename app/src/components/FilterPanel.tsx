@@ -1,6 +1,5 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { GraphCounts } from "@/types/graph";
 
@@ -81,7 +80,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   const totalContradictions = counts.claimContradictsLinks + counts.contradictsLinks;
 
   return (
-    <Card className="absolute bottom-4 left-4 flex flex-col gap-3 p-4 min-w-[220px]">
+    <div className="absolute bottom-4 left-4 z-20 flex min-w-[230px] flex-col gap-3 rounded-2xl border border-black/[0.06] bg-[#fdfcfd]/85 p-4 shadow-lg ring-1 ring-black/5 backdrop-blur-xl">
       <div className="text-sm text-muted-foreground">
         {counts.claims} claims and {counts.observations} evidence nodes
       </div>
@@ -169,7 +168,7 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       <Button size="sm" variant="outline" onClick={onReset} className="w-full">
         Reset Graph
       </Button>
-    </Card>
+    </div>
   );
 };
 

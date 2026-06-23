@@ -221,22 +221,24 @@ export function getLinkEndpoints(link: Link): { src: string; tgt: string } {
  * Keep in sync with Tailwind classes used in ElementPanel.tsx.
  */
 export const GRAPH_COLORS = {
-  // Node types
-  claim: "#f97316",        // orange-500 (bg-orange-50, text-orange-900 in UI)
-  observation: "#3b82f6",  // blue-500 (bg-blue-50, text-blue-900 in UI)
+  // Node types — gently luminous on the dark-mauve ground
+  claim: "#f6a23c",        // warm amber
+  observation: "#2dd4d8",  // cyan
 
   // Link types
-  contradiction: "#ef4444", // red-500
-  supports: "#22c55e",      // green-500
-  active: "#3b82f6",        // blue-500 (selected/hovered link)
+  contradiction: "#fb6f7a", // coral
+  supports: "#35d39a",      // emerald
+  contextualizes: "rgba(190,188,204,0.40)", // slate
+  active: "#ffffff",        // bright (selected/hovered link)
 
   // States
-  muted: "#ddd",            // inactive when something else is active
-  default: "#aaa",          // gray-400, default link color
-  badge: "#6b7280",         // gray-500, evidence badge background
+  foreground: "#f5f4f7",    // light (rings / selected)
+  muted: "rgba(180,182,200,0.28)", // faded (inactive node)
+  default: "rgba(235,235,245,0.12)", // resting link (light hairline)
+  badge: "#f5f4f7",         // light evidence pill (dark text)
 
   // Background
-  canvas: "#f8fafc",        // slate-50
+  canvas: "rgba(0,0,0,0)",  // transparent (panel paints the ground)
 } as const;
 
 /**

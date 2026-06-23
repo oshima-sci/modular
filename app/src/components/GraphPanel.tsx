@@ -144,7 +144,8 @@ export const GraphPanel: React.FC<GraphPanelProps> = ({
   };
 
   return (
-    <div className="h-full relative bg-gray-50 overflow-hidden">
+    <div className="h-full relative overflow-hidden bg-[#1b1a1e]">
+      <div className="absolute inset-0 z-[1]">
       <KnowledgeGraph
         graphData={filteredGraphData}
         rawGraphData={graphData}
@@ -159,6 +160,7 @@ export const GraphPanel: React.FC<GraphPanelProps> = ({
         onLinkHover={onLinkHover}
         onClearSelection={handleClearSelection}
       />
+      </div>
 
       <FilterPanel
         counts={counts}
