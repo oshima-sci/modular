@@ -1,48 +1,100 @@
-import { useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { useMemo } from "react";
+import { FileText } from "lucide-react";
+import {
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion";
+import { NodeCard, type NodeCardVariant } from "./ElementPanel/NodeCard";
+import { EvidenceDistributionBar } from "./ElementPanel/EvidenceDistributionBar";
+import { getLinkEndpoints } from "@/lib/graph-utils";
 import type { GraphData, Node } from "@/types/graph";
-import type { Theme } from "@/hooks/useLibrary";
+import type { Theme, LibraryPaper } from "@/hooks/useLibrary";
 
 interface ThemedListViewProps {
   graphData: GraphData | null;
   themes: Theme[];
+  papers: LibraryPaper[];
   selectedNode: Node | null;
   onNodeSelect: (node: Node | null) => void;
 }
 
-// Themes group claims (clustered by embedding, titled by an LLM). Each theme is
-// a collapsible section listing its claims; selecting one drives the same
-// selectedNode the graph uses, so the detail panel stays in sync.
-export function ThemedListView({ graphData, themes, selectedNode, onNodeSelect }: ThemedListViewProps) {
-  // Map every claim id (including ids merged into a node) → its node.
-  const nodeById = useMemo(() => {
-    const m = new Map<string, Node>();
+interface EvidenceItem {
+  node: Node;
+  linkType: string;
+}
+
+const evidenceVariant = (linkType: string): NodeCardVariant =>
+  linkType === "supports" || linkType === "contradicts" || linkType === "contextualizes"
+    ? linkType
+    : "observation";
+
+const countEvidence = (items: EvidenceItem[]) => ({
+  supports: items.filter((e) => e.linkType === "supports").length,
+  contradicts: items.filter((e) => e.linkType === "contradicts").length,
+  contextualizes: items.filter((e) => e.linkType === "contextualizes").length,
+  total: items.length,
+});
+
+// Theme-grouped view: each theme is a section of claim cards. Every claim card
+// carries an evidence-landscape bar (supporting / contradicting / contextual)
+// and an expandable list of the underlying observations.
+export function ThemedListView({
+  graphData,
+  themes,
+  papers,
+  selectedNode,
+  onNodeSelect,
+}: ThemedListViewProps) {
+  const paperLabel = useMemo(() => {
+    const idx = new Map(papers.map((p, i) => [p.id, i]));
+    return (node: Node): string => {
+      const pid = node.paperIds?.[0];
+      const i = pid != null ? idx.get(pid) : undefined;
+      return i != null ? `P${i + 1}` : "";
+    };
+  }, [papers]);
+
+  // claim node id (including merged ids) -> node; and claim -> its evidence observations
+  const { nodeById, evidenceByClaim } = useMemo(() => {
+    const byId = new Map<string, Node>();
     for (const n of graphData?.nodes ?? []) {
-      m.set(String(n.id), n);
-      for (const mid of n.mergedNodeIds ?? []) m.set(String(mid), n);
+      byId.set(String(n.id), n);
+      for (const mid of n.mergedNodeIds ?? []) byId.set(String(mid), n);
     }
-    return m;
+    const ev = new Map<string, EvidenceItem[]>();
+    for (const link of graphData?.links ?? []) {
+      if (link.linkCategory !== "claim_to_observation") continue;
+      const { src, tgt } = getLinkEndpoints(link);
+      const sNode = byId.get(String(src));
+      const tNode = byId.get(String(tgt));
+      if (!sNode || !tNode) continue;
+      let claimNode: Node | undefined;
+      let obsNode: Node | undefined;
+      if (sNode.type === "claim" && tNode.type === "observation") {
+        claimNode = sNode;
+        obsNode = tNode;
+      } else if (tNode.type === "claim" && sNode.type === "observation") {
+        claimNode = tNode;
+        obsNode = sNode;
+      } else continue;
+      const key = String(claimNode.id);
+      if (!ev.has(key)) ev.set(key, []);
+      ev.get(key)!.push({ node: obsNode, linkType: String(link.linkType) });
+    }
+    return { nodeById: byId, evidenceByClaim: ev };
   }, [graphData]);
-
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(themes.slice(0, 1).map((t) => t.id)));
-
-  const toggle = (id: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   return (
     <div className="h-full overflow-y-auto px-4 pb-12 pt-14">
-      <div className="px-1 pb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {themes.length} themes
-      </div>
-      <div className="flex flex-col gap-2">
+      <p className="px-1 pb-2 text-sm text-muted-foreground">
+        Found {themes.length} clusters of claims across this library.
+      </p>
+
+      <Accordion type="multiple" defaultValue={themes.map((t) => t.id)}>
         {themes.map((theme) => {
-          const isOpen = expanded.has(theme.id);
-          // De-dupe claims that merged into the same node
+          // Resolve theme claims to nodes (dedupe merged duplicates)
           const seen = new Set<string>();
           const claimNodes: Node[] = [];
           for (const cid of theme.claim_ids) {
@@ -52,54 +104,90 @@ export function ThemedListView({ graphData, themes, selectedNode, onNodeSelect }
               claimNodes.push(node);
             }
           }
-          return (
-            <div key={theme.id} className="rounded-lg border border-border">
-              <button
-                type="button"
-                onClick={() => toggle(theme.id)}
-                className="flex w-full items-start gap-2 p-3 text-left hover:bg-accent/30"
-                aria-expanded={isOpen}
-              >
-                <ChevronRight
-                  className={`mt-0.5 h-4 w-4 shrink-0 text-muted-foreground transition-transform ${
-                    isOpen ? "rotate-90" : ""
-                  }`}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-foreground">{theme.name}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">{claimNodes.length}</span>
-                  </div>
-                  {theme.description && (
-                    <p className="mt-1 text-xs leading-snug text-muted-foreground">{theme.description}</p>
-                  )}
-                </div>
-              </button>
+          const paperCount = new Set(claimNodes.flatMap((n) => n.paperIds ?? [])).size;
 
-              {isOpen && (
-                <div className="flex flex-col gap-1.5 border-t border-border p-2">
-                  {claimNodes.map((n) => {
-                    const isSelected = selectedNode?.id === n.id;
+          return (
+            <AccordionItem key={theme.id} value={theme.id} className="border-b-0">
+              <AccordionTrigger className="text-left text-base font-semibold hover:no-underline">
+                <span className="flex-1 pr-2">{theme.name}</span>
+                <span className="ml-auto mr-2 flex shrink-0 items-center gap-2 rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <span>{claimNodes.length} claims</span>
+                  <span className="flex items-center gap-1">
+                    <FileText className="h-3 w-3" />
+                    {paperCount}
+                  </span>
+                </span>
+              </AccordionTrigger>
+
+              <AccordionContent className="space-y-2">
+                {theme.description && (
+                  <p className="text-sm text-muted-foreground">{theme.description}</p>
+                )}
+
+                <div className="space-y-3">
+                  {claimNodes.map((node) => {
+                    // dedupe evidence observations per claim
+                    const raw = evidenceByClaim.get(String(node.id)) ?? [];
+                    const evSeen = new Set<string>();
+                    const evidence: EvidenceItem[] = [];
+                    for (const e of raw) {
+                      if (!evSeen.has(String(e.node.id))) {
+                        evSeen.add(String(e.node.id));
+                        evidence.push(e);
+                      }
+                    }
+                    const counts = countEvidence(evidence);
+                    const isSelected = selectedNode?.id === node.id;
+
                     return (
-                      <button
-                        key={String(n.id)}
-                        type="button"
-                        onClick={() => onNodeSelect(isSelected ? null : n)}
-                        className={`flex w-full items-start gap-2 rounded-md p-2 text-left text-sm transition-colors ${
-                          isSelected ? "bg-accent/60" : "hover:bg-accent/30"
-                        }`}
-                      >
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
-                        <span className="min-w-0 leading-snug text-foreground">{n.displayText}</span>
-                      </button>
+                      <div key={String(node.id)}>
+                        <NodeCard
+                          variant="claim"
+                          badge={paperLabel(node)}
+                          onClick={() => onNodeSelect(isSelected ? null : node)}
+                          className={isSelected ? "ring-2 ring-orange-400" : ""}
+                        >
+                          <p className="font-medium">{node.displayText}</p>
+                          {counts.total > 0 && (
+                            <div className="mt-2">
+                              <EvidenceDistributionBar counts={counts} />
+                            </div>
+                          )}
+                        </NodeCard>
+
+                        {evidence.length > 0 ? (
+                          <Accordion type="single" collapsible className="pl-3">
+                            <AccordionItem value="evidence" className="border-b-0">
+                              <AccordionTrigger className="py-1 text-xs text-muted-foreground hover:no-underline">
+                                Evidence ({evidence.length})
+                              </AccordionTrigger>
+                              <AccordionContent className="space-y-1 pt-1">
+                                {evidence.map((e) => (
+                                  <NodeCard
+                                    key={String(e.node.id)}
+                                    variant={evidenceVariant(e.linkType)}
+                                    size="sm"
+                                    badge={e.linkType}
+                                    onClick={() => onNodeSelect(e.node)}
+                                  >
+                                    {e.node.displayText}
+                                  </NodeCard>
+                                ))}
+                              </AccordionContent>
+                            </AccordionItem>
+                          </Accordion>
+                        ) : (
+                          <p className="pl-3 pt-1 text-xs text-muted-foreground/70">No evidence found</p>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
-              )}
-            </div>
+              </AccordionContent>
+            </AccordionItem>
           );
         })}
-      </div>
+      </Accordion>
     </div>
   );
 }

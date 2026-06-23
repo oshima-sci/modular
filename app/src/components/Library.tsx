@@ -127,6 +127,7 @@ export default function Library() {
               <ThemedListView
                 graphData={graphData}
                 themes={library.data.themes}
+                papers={library.data.papers}
                 selectedNode={selectedNode}
                 onNodeSelect={setSelectedNode}
               />
